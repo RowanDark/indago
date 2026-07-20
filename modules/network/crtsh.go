@@ -13,6 +13,7 @@ import (
 
 	"github.com/RowanDark/indago/pkg/module"
 	"github.com/RowanDark/indago/pkg/result"
+	"github.com/RowanDark/indago/pkg/retry"
 )
 
 // CrtshSource queries crt.sh (certificate transparency logs) for domains
@@ -65,22 +66,26 @@ func (c *CrtshSource) Run(ctx context.Context, inputType module.InputType, value
 		url.QueryEscape(query),
 	)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	var resp *http.Response
+	err := retry.Do(ctx, 3, func() error {
+		var reqErr error
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		req.Header.Set("User-Agent", "indago-osint/1.0")
+		req.Header.Set("Accept", "application/json")
+		resp, reqErr = c.client.Do(req)
+		if reqErr != nil {
+			return reqErr
+		}
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			return &retry.StatusError{Code: resp.StatusCode, URL: endpoint}
+		}
+		return nil
+	})
 	if err != nil {
-		return nil, fmt.Errorf("crtsh: building request: %w", err)
-	}
-	req.Header.Set("User-Agent", "indago-osint/1.0")
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("crtsh: request failed: %w", err)
+		return nil, fmt.Errorf("crtsh: %w", err)
 	}
 	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("crtsh: unexpected status %d", resp.StatusCode)
-	}
 
 	var entries []crtshEntry
 	if err := json.NewDecoder(resp.Body).Decode(&entries); err != nil {
