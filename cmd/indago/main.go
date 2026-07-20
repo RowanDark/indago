@@ -320,6 +320,7 @@ func resolveInput(email, name, phone, username, ip, domain string) (result.Type,
 func registerSources(reg *module.Registry, cfg *config.Config) {
 	hibpKey, _ := cfg.Key("hibp")
 	reg.Register(breach.NewHIBP(hibpKey))
+	reg.Register(breach.NewProxyNova())
 	reg.Register(breach.NewIntelX())
 	if src := breach.NewDeHashed(cfg.Keys["dehashed"]); src != nil {
 		reg.Register(src)
