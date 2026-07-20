@@ -327,6 +327,8 @@ func registerSources(reg *module.Registry, cfg *config.Config) {
 	}
 	reg.Register(social.NewHolehe())
 	reg.Register(social.NewWhatsMyName())
+	reg.Register(social.NewMaigret())
+	reg.Register(social.NewSherlock())
 	reg.Register(network.NewCrtsh())
 	reg.Register(network.NewAbuseIPDB())
 	reg.Register(network.NewWayback())
