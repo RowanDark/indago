@@ -338,4 +338,6 @@ func registerSources(reg *module.Registry, cfg *config.Config) {
 	hunterKey, _ := cfg.Key("hunter")
 	reg.Register(identity.NewHunter(hunterKey))
 	reg.Register(identity.NewWHOIS())
+	reg.Register(network.NewFacebookCT())
+	reg.Register(identity.NewEmailrep())
 }
